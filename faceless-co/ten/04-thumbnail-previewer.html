@@ -1,0 +1,185 @@
+<title>Thumbnail Preview Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: controls column on the left, three stacked preview "surfaces" (home feed, phone, search) on the right. */
+:root{
+  --bg:#F3F4F8; --panel:#FFFFFF; --ink:#151A30; --muted:#5D6482; --line:#DADEEA;
+  --accent:#2F4FD8; --warn:#C2410C; --good:#2B8A3E;
+  --yt-bg:#FFFFFF; --yt-ink:#0F0F0F; --yt-muted:#606060; --yt-ph:#E5E5E5;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0F1222; --panel:#181C33; --ink:#E8EBF7; --muted:#A1A8C6; --line:#2B3152; --accent:#8EA2FF; --warn:#FB923C; --good:#69DB7C; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1222; --panel:#181C33; --ink:#E8EBF7; --muted:#A1A8C6; --line:#2B3152; --accent:#8EA2FF; --warn:#FB923C; --good:#69DB7C; color-scheme:dark}
+.yt-dark{--yt-bg:#0F0F0F; --yt-ink:#F1F1F1; --yt-muted:#AAAAAA; --yt-ph:#272727}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--body);padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:24px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+h1{font:800 clamp(1.8rem,4vw,2.6rem)/1.1 var(--display);margin:0;text-wrap:balance}
+h2{font:700 1.05rem var(--display);margin:0}
+.lede{color:var(--muted);max-width:62ch;margin:8px 0 0}
+.grid{display:grid;grid-template-columns:320px 1fr;gap:24px;align-items:start}
+.grid>*{min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+label{font-weight:600;font-size:.88rem;display:flex;flex-direction:column;gap:6px}
+input[type=text]{font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:18px;text-align:center;color:var(--muted);cursor:pointer}
+.drop.over{border-color:var(--accent);color:var(--accent)}
+.drop input{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.seg{font:500 .82rem var(--body);padding:7px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.seg[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button:focus-visible,.drop:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:.88rem}
+.checks li{display:flex;gap:8px;align-items:flex-start}
+.pill{font:500 .7rem var(--mono);padding:2px 7px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.pill.no{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.surface{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+.surface-head{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.surface-head span{font:500 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.yt{background:var(--yt-bg);color:var(--yt-ink);font-family:Roboto,Arial,sans-serif;padding:16px}
+.feed{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}
+.card{display:flex;flex-direction:column;gap:8px;min-width:0}
+.thumb{aspect-ratio:16/9;max-width:100%;border-radius:10px;background:var(--yt-ph);overflow:hidden;position:relative}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.dur{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.8);color:#fff;font-size:11px;font-weight:600;padding:1px 4px;border-radius:4px}
+.info{display:flex;gap:10px}
+.av{width:32px;height:32px;border-radius:50%;background:var(--yt-ph);flex:none}
+.av.me{background:var(--accent)}
+.t{font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.m{font-size:12px;color:var(--yt-muted)}
+.ph-line{height:10px;border-radius:4px;background:var(--yt-ph)}
+.mine .thumb{outline:2px solid transparent}
+.phone-wrap{display:flex;justify-content:center;background:var(--bg);padding:16px}
+.phone{width:min(360px,100%);border-radius:28px;border:8px solid #1d1d1f;overflow:hidden}
+.phone .yt{padding:0 0 12px}
+.phone .thumb{border-radius:0}
+.phone .info{padding:10px 12px 14px}
+.search .res{display:grid;grid-template-columns:minmax(0,240px) 1fr;gap:12px;margin-bottom:14px}
+.search .res>*{min-width:0}
+.tiny{display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;padding:16px;background:var(--panel)}
+.tiny figure{margin:0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.tiny figcaption{font:500 .72rem var(--mono);color:var(--muted)}
+.tiny .thumb{border-radius:4px}
+.cta{background:var(--ink);color:var(--bg);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:6px}
+.cta p{margin:0;opacity:.85}
+@media (max-width:860px){.grid{grid-template-columns:1fr}.feed{grid-template-columns:1fr 1fr}}
+@media (max-width:480px){.feed{grid-template-columns:1fr}.search .res{grid-template-columns:1fr}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Thumbnail Preview Lab</h1>
+    <p class="lede">See your thumbnail and title exactly where viewers will meet them: the home feed, a phone, search results and at tiny sizes. Nothing is uploaded; your image stays in this browser.</p>
+  </header>
+
+  <div class="grid">
+    <aside class="panel" aria-label="Your video">
+      <div class="drop" id="drop" tabindex="0">
+        <input type="file" id="file" accept="image/*">
+        <strong>Drop your thumbnail here</strong><br>or click to choose a file (1280×720 ideal)
+      </div>
+      <label for="title">Title
+        <input type="text" id="title" value="I Tested Gemini vs Claude on 5 Real Jobs (Clear Winner)">
+      </label>
+      <label for="channel">Channel name
+        <input type="text" id="channel" value="AI Signal Check">
+      </label>
+      <div>
+        <h2 style="margin-bottom:8px">YouTube theme</h2>
+        <div class="row" role="group" aria-label="YouTube theme">
+          <button class="seg" id="th-light" aria-pressed="true">Light</button>
+          <button class="seg" id="th-dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+      <div>
+        <h2 style="margin-bottom:8px">Checks</h2>
+        <ul class="checks" id="checks"></ul>
+      </div>
+    </aside>
+
+    <main style="display:flex;flex-direction:column;gap:20px;min-width:0">
+      <section class="surface">
+        <div class="surface-head"><span>Home feed · desktop</span><span id="hint">Yours is the middle card</span></div>
+        <div class="yt" data-yt><div class="feed" id="feed"></div></div>
+      </section>
+
+      <section class="surface">
+        <div class="surface-head"><span>Phone · home feed</span></div>
+        <div class="phone-wrap"><div class="phone"><div class="yt" data-yt id="phone"></div></div></div>
+      </section>
+
+      <section class="surface">
+        <div class="surface-head"><span>Search results</span></div>
+        <div class="yt search" data-yt id="search"></div>
+      </section>
+
+      <section class="surface">
+        <div class="surface-head"><span>Squint test · small sizes</span><span>Can you still read it?</span></div>
+        <div class="tiny" id="tiny"></div>
+      </section>
+
+      <section class="cta">
+        <h2>Want a second opinion?</h2>
+        <p>Signal Media audits faceless channels using real analytics: titles, thumbnails, hooks and a 30-day plan.</p>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script>
+const sample = (()=>{ // default example thumbnail drawn on canvas so the page opens in a working state
+  const c=document.createElement('canvas');c.width=1280;c.height=720;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,1280,720);g.addColorStop(0,'#1B2350');g.addColorStop(.6,'#2F4FD8');g.addColorStop(1,'#D9480F');
+  x.fillStyle=g;x.fillRect(0,0,1280,720);
+  x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.arc(330,360,220,0,7);x.fill();x.beginPath();x.arc(950,360,220,0,7);x.fill();
+  x.fillStyle='#fff';x.font='800 150px Arial';x.textAlign='center';x.fillText('VS',640,410);
+  x.font='800 92px Arial';x.fillText('NOT CLOSE',640,640);
+  x.font='700 44px Arial';x.fillText('EXAMPLE',640,90);
+  return c.toDataURL('image/png');
+})();
+let img=sample, dark=false;
+const others=[["4:12","12K views · 2 days ago"],["18:40","310K views · 1 month ago"],["9:03","1.2M views · 1 year ago"],["22:15","48K views · 3 weeks ago"],["7:51","890K views · 6 months ago"]];
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function card(mine,i,dur,meta){
+  if(!mine) return `<div class="card"><div class="thumb"><span class="dur">${dur}</span></div><div class="info"><div class="av"></div><div style="flex:1;display:flex;flex-direction:column;gap:6px"><div class="ph-line" style="width:92%"></div><div class="ph-line" style="width:60%"></div><div class="m">${meta}</div></div></div></div>`;
+  return `<div class="card mine"><div class="thumb"><img src="${img}" alt="Your thumbnail"><span class="dur">10:24</span></div><div class="info"><div class="av me"></div><div style="min-width:0"><div class="t">${esc($('title').value)}</div><div class="m">${esc($('channel').value)}</div><div class="m">1.2K views · 1 day ago</div></div></div></div>`;
+}
+function render(){
+  document.querySelectorAll('[data-yt]').forEach(e=>e.classList.toggle('yt-dark',dark));
+  $('feed').innerHTML=[0,1,2,3,4,5].map(i=>i===1?card(true):card(false,i,...others[i>1?i-1:i])).join('');
+  $('phone').innerHTML=card(true)+card(false,0,...others[2]);
+  const t=esc($('title').value),ch=esc($('channel').value);
+  $('search').innerHTML=`<div class="res"><div class="thumb"><img src="${img}" alt="Your thumbnail"><span class="dur">10:24</span></div><div><div class="t" style="font-size:17px;font-weight:500">${t}</div><div class="m">1.2K views · 1 day ago</div><div class="m" style="margin-top:8px">${ch}</div></div></div>`+
+    `<div class="res"><div class="thumb"><span class="dur">${others[1][0]}</span></div><div style="display:flex;flex-direction:column;gap:8px"><div class="ph-line" style="width:80%"></div><div class="m">${others[1][1]}</div></div></div>`;
+  $('tiny').innerHTML=[[168,"168px · sidebar"],[120,"120px · up next"],[80,"80px · squint"]].map(([w,l])=>`<figure><div class="thumb" style="width:${w}px"><img src="${img}" alt=""></div><figcaption>${l}</figcaption></figure>`).join('');
+  checks();
+}
+function checks(){
+  const t=$('title').value.trim(),n=t.length,words=t.split(/\s+/).filter(Boolean);
+  const caps=words.filter(w=>w.length>2&&w===w.toUpperCase()&&/[A-Z]/.test(w)).length;
+  const list=[
+    [n>0&&n<=60,`Title length ${n}/60. Longer titles get cut off on phones.`],
+    [/\d/.test(t),`Contains a number. Numbers make titles more specific.`],
+    [caps<=1,`${caps} ALL-CAPS word${caps===1?'':'s'}. One is emphasis; more reads as shouting.`],
+    [!/[!?]{2,}/.test(t),`No repeated !! or ??`],
+  ];
+  $('checks').innerHTML=list.map(([ok,txt])=>`<li><span class="pill ${ok?'ok':'no'}">${ok?'PASS':'FIX'}</span><span>${txt}</span></li>`).join('')+
+    `<li><span class="pill ok">YOU</span><span>Look at the 80px version: if you can't read the text, nobody can.</span></li>`;
+}
+function load(f){ if(!f||!f.type.startsWith('image/'))return; const r=new FileReader(); r.onload=e=>{img=e.target.result;render()}; r.readAsDataURL(f); }
+$('drop').addEventListener('click',()=>$('file').click());
+$('drop').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('file').click()}});
+$('file').addEventListener('change',e=>load(e.target.files[0]));
+['dragover','dragenter'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over')}));
+['dragleave','drop'].forEach(ev=>$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.remove('over')}));
+$('drop').addEventListener('drop',e=>load(e.dataTransfer.files[0]));
+$('title').addEventListener('input',render);$('channel').addEventListener('input',render);
+$('th-light').addEventListener('click',()=>{dark=false;$('th-light').setAttribute('aria-pressed','true');$('th-dark').setAttribute('aria-pressed','false');render()});
+$('th-dark').addEventListener('click',()=>{dark=true;$('th-dark').setAttribute('aria-pressed','true');$('th-light').setAttribute('aria-pressed','false');render()});
+render();
+</script>
